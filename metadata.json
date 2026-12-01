@@ -1,0 +1,6 @@
+{
+  "name": "BAYRAK KUYUMCULUK | Lüks Altın & Mücevherat Vitrini",
+  "description": "BAYRAK KUYUMCULUK - Akçakale Şanlıurfa lüks altın, bilezik, pırlanta, yüzük, kolye ve saat kataloğu. Güncel altın hesaplama ve WhatsApp sipariş hattı.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
