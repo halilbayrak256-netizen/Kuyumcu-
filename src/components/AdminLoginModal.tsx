@@ -1,20 +1,17 @@
-import React, { useState, useEffect } from 'react';
-import { AdminAuth } from '../types';
+import React, { useEffect, useState } from 'react';
 import {
-  X,
-  Lock,
+  AlertCircle,
+  ArrowLeft,
+  Check,
+  CheckCircle2,
+  Copy,
+  KeyRound,
   Mail,
   Phone,
-  AlertCircle,
-  KeyRound,
-  CheckCircle2,
-  ArrowLeft,
-  Smartphone,
-  ShieldCheck,
   RefreshCw,
-  Copy,
-  Check
+  X,
 } from 'lucide-react';
+import { AdminAuth } from '../types';
 import { normalizePhone } from '../data/storage';
 
 interface AdminLoginModalProps {
@@ -35,236 +32,194 @@ export const AdminLoginModal: React.FC<AdminLoginModalProps> = ({
   onClose,
 }) => {
   const [mode, setMode] = useState<AuthMode>('email-password');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [phoneInput, setPhoneInput] = useState('');
+  const [smsCodeInput, setSmsCodeInput] = useState('');
+  const [newPassword, setNewPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
 
-  // Form states
-  const [email, setEmail] = useState<string>('');
-  const [password, setPassword] = useState<string>('');
-  const [phoneInput, setPhoneInput] = useState<string>('');
-  const [smsCodeInput, setSmsCodeInput] = useState<string>('');
-  const [newPassword, setNewPassword] = useState<string>('');
-  const [confirmPassword, setConfirmPassword] = useState<string>('');
-
-  // SMS & Verification states
   const [generatedCode, setGeneratedCode] = useState<string | null>(null);
-  const [smsSentNotice, setSmsSentNotice] = useState<boolean>(false);
-  const [smsCountdown, setSmsCountdown] = useState<number>(0);
-  const [codeVerifiedForReset, setCodeVerifiedForReset] = useState<boolean>(false);
-  const [copiedCode, setCopiedCode] = useState<boolean>(false);
+  const [smsSent, setSmsSent] = useState(false);
+  const [countdown, setCountdown] = useState(0);
+  const [resetCodeVerified, setResetCodeVerified] = useState(false);
+  const [copiedCode, setCopiedCode] = useState(false);
 
-  // Error & Status messages
-  const [errorMessage, setErrorMessage] = useState<string>('');
-  const [successMessage, setSuccessMessage] = useState<string>('');
+  const [errorMessage, setErrorMessage] = useState('');
+  const [successMessage, setSuccessMessage] = useState('');
 
-  // Countdown timer effect
   useEffect(() => {
-    let timer: NodeJS.Timeout;
-    if (smsCountdown > 0) {
-      timer = setTimeout(() => {
-        setSmsCountdown((prev) => prev - 1);
-      }, 1000);
-    }
+    if (countdown <= 0) return;
+    const timer = setTimeout(() => setCountdown((prev) => prev - 1), 1000);
     return () => clearTimeout(timer);
-  }, [smsCountdown]);
+  }, [countdown]);
 
-  // Check if a phone matches registered admin or store phone
   const isAuthorizedPhone = (input: string): boolean => {
-    const inputNorm = normalizePhone(input);
+    const target = normalizePhone(input);
     const adminNorm = normalizePhone(adminAuth.phone || storePhone);
     const storeNorm = normalizePhone(storePhone);
-    return inputNorm === adminNorm || inputNorm === storeNorm;
+    return target.length > 0 && (target === adminNorm || target === storeNorm);
   };
 
-  // 1. Email & Password Login
-  const handleEmailLoginSubmit = (e: React.FormEvent) => {
+  const switchMode = (nextMode: AuthMode) => {
+    setMode(nextMode);
+    setErrorMessage('');
+    setSuccessMessage('');
+    setGeneratedCode(null);
+    setSmsSent(false);
+    setSmsCodeInput('');
+    setResetCodeVerified(false);
+  };
+
+  const handleEmailLogin = (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMessage('');
     setSuccessMessage('');
 
-    if (
-      email.trim().toLowerCase() === adminAuth.email.toLowerCase() &&
-      password === adminAuth.passwordHash
-    ) {
+    const matchesEmail = email.trim().toLowerCase() === adminAuth.email.toLowerCase();
+    const matchesPass = password === adminAuth.passwordHash;
+
+    if (matchesEmail && matchesPass) {
       onLoginSuccess();
     } else {
-      setErrorMessage('E-posta adresi veya şifre hatalı. Lütfen bilgilerinizi kontrol ediniz.');
+      setErrorMessage('E-posta adresi veya şifre hatalı.');
     }
   };
 
-  // 2. Send SMS Code (for Phone Login or Forgot Password)
-  const handleSendSmsCode = (targetPhone: string, reason: 'login' | 'reset') => {
+  const handleSendCode = (targetPhone: string, reason: 'login' | 'reset') => {
     setErrorMessage('');
     setSuccessMessage('');
 
     if (!targetPhone.trim()) {
-      setErrorMessage('Lütfen geçerli bir telefon numarası giriniz.');
+      setErrorMessage('Lütfen telefon numarası giriniz.');
       return;
     }
 
     if (!isAuthorizedPhone(targetPhone)) {
-      setErrorMessage(
-        'Girilen telefon numarası sisteme kayıtlı yetkili yönetici numarası ile eşleşmedi.'
-      );
+      setErrorMessage('Girilen telefon numarası kayıtlı yönetici numarasıyla eşleşmiyor.');
       return;
     }
 
-    // Generate random 6-digit code
-    const randomCode = Math.floor(100000 + Math.random() * 900000).toString();
-    setGeneratedCode(randomCode);
-    setSmsSentNotice(true);
-    setSmsCountdown(120);
+    const code = Math.floor(100000 + Math.random() * 900000).toString();
+    setGeneratedCode(code);
+    setSmsSent(true);
+    setCountdown(120);
     setSmsCodeInput('');
-
-    if (reason === 'login') {
-      setSuccessMessage('Doğrulama kodu telefonunuza SMS olarak iletildi.');
-    } else {
-      setSuccessMessage('Şifre sıfırlama kodu telefonunuza SMS olarak iletildi.');
-    }
+    setSuccessMessage(
+      reason === 'login'
+        ? 'Doğrulama kodu telefonunuza gönderildi.'
+        : 'Şifre sıfırlama kodu telefonunuza gönderildi.'
+    );
   };
 
-  // 3. Verify Phone SMS Login
-  const handlePhoneLoginVerify = (e: React.FormEvent) => {
+  const handleVerifyPhoneLogin = (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMessage('');
 
-    if (!generatedCode) {
-      setErrorMessage('Lütfen önce doğrulama kodu talep ediniz.');
+    if (!generatedCode || smsCodeInput.trim() !== generatedCode) {
+      setErrorMessage('Doğrulama kodu hatalı.');
       return;
     }
 
-    if (smsCodeInput.trim() === generatedCode.trim()) {
-      onLoginSuccess();
-    } else {
-      setErrorMessage('Girdiğiniz 6 haneli doğrulama kodu hatalı. Lütfen tekrar deneyiniz.');
-    }
+    onLoginSuccess();
   };
 
-  // 4. Verify Code for Password Reset
   const handleVerifyResetCode = (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMessage('');
 
-    if (!generatedCode) {
-      setErrorMessage('Lütfen önce şifre sıfırlama kodu talep ediniz.');
+    if (!generatedCode || smsCodeInput.trim() !== generatedCode) {
+      setErrorMessage('Girdiğiniz doğrulama kodu hatalı.');
       return;
     }
 
-    if (smsCodeInput.trim() === generatedCode.trim()) {
-      setCodeVerifiedForReset(true);
-      setSuccessMessage('Kod doğrulandı. Şimdi lütfen yeni şifrenizi belirleyiniz.');
-    } else {
-      setErrorMessage('Girdiğiniz doğrulama kodu hatalı.');
-    }
+    setResetCodeVerified(true);
+    setSuccessMessage('Kod doğrulandı. Yeni şifrenizi belirleyebilirsiniz.');
   };
 
-  // 5. Submit New Password
-  const handleSetNewPassword = (e: React.FormEvent) => {
+  const handleSaveNewPassword = (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMessage('');
 
-    if (!newPassword || newPassword.length < 4) {
+    if (newPassword.length < 4) {
       setErrorMessage('Yeni şifre en az 4 karakter olmalıdır.');
       return;
     }
 
     if (newPassword !== confirmPassword) {
-      setErrorMessage('Yeni şifreler birbiriyle eşleşmiyor.');
+      setErrorMessage('Yeni şifreler eşleşmiyor.');
       return;
     }
 
-    const updatedAuth: AdminAuth = {
+    onSaveAdminAuth({
       ...adminAuth,
       passwordHash: newPassword.trim(),
-    };
-
-    onSaveAdminAuth(updatedAuth);
-    setSuccessMessage('Şifreniz başarıyla güncellendi! Yönetim paneline aktarılıyorsunuz...');
-    setTimeout(() => {
-      onLoginSuccess();
-    }, 800);
+    });
+    setSuccessMessage('Şifreniz güncellendi.');
+    setTimeout(() => onLoginSuccess(), 600);
   };
 
-  // Quick helper to fill simulated code into input
-  const handleFillCode = (code: string) => {
-    setSmsCodeInput(code);
+  const handleCopyCode = (code: string) => {
+    navigator.clipboard?.writeText(code).catch(() => {});
     setCopiedCode(true);
-    setTimeout(() => setCopiedCode(false), 2000);
-  };
-
-  // Reset inner states when changing mode
-  const switchMode = (newMode: AuthMode) => {
-    setMode(newMode);
-    setErrorMessage('');
-    setSuccessMessage('');
-    setGeneratedCode(null);
-    setSmsSentNotice(false);
-    setSmsCodeInput('');
-    setCodeVerifiedForReset(false);
+    setTimeout(() => setCopiedCode(false), 1800);
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-md animate-fadeIn">
-      {/* Backdrop */}
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm">
       <div className="absolute inset-0" onClick={onClose} />
 
-      <div className="relative w-full max-w-md bg-[#121212] border border-[#d4af37]/40 rounded-xl shadow-2xl p-6 sm:p-8 space-y-6 z-10">
-        {/* Close Button */}
+      <div className="relative w-full max-w-md bg-white text-[#141311] border border-[#DED7C9] shadow-2xl p-6 sm:p-8 space-y-5 z-10">
         <button
+          type="button"
           onClick={onClose}
-          className="absolute top-4 right-4 p-1 rounded-full text-stone-400 hover:text-white transition-colors cursor-pointer"
+          className="absolute top-4 right-4 p-1 text-stone-400 hover:text-[#141311] transition-colors cursor-pointer"
           aria-label="Kapat"
         >
           <X className="w-5 h-5" />
         </button>
 
-        {/* Header Icon & Title */}
-        <div className="text-center space-y-2">
-          <div className="w-12 h-12 rounded-full border border-[#d4af37] bg-[#1a1a1a] text-[#d4af37] flex items-center justify-center mx-auto shadow-[0_0_15px_rgba(212,175,55,0.25)]">
-            {mode === 'forgot-password' ? (
-              <KeyRound className="w-5 h-5" />
-            ) : mode === 'phone-sms' ? (
-              <Smartphone className="w-5 h-5" />
-            ) : (
-              <Lock className="w-5 h-5" />
-            )}
-          </div>
-          <h3 className="text-2xl font-serif-luxury font-medium text-white">
+        <div className="space-y-1 pr-6">
+          <p className="text-[11px] uppercase tracking-[0.18em] text-[#8A6D1B] font-medium">
+            Mağaza Yönetimi
+          </p>
+          <h3 className="font-display text-2xl sm:text-3xl font-medium text-[#141311]">
             {mode === 'forgot-password'
-              ? 'Şifremi Unuttum'
+              ? 'Şifre Sıfırlama'
               : mode === 'phone-sms'
-              ? 'Telefonla SMS Girişi'
+              ? 'Telefon ile Giriş'
               : 'Yönetici Girişi'}
           </h3>
-          <p className="text-xs text-stone-400 font-light">
+          <p className="text-xs text-stone-500">
             {mode === 'forgot-password'
-              ? 'Kayıtlı telefon numaranıza doğrulama kodu göndererek şifrenizi yenileyin.'
+              ? 'Kayıtlı telefon numaranıza gönderilen kod ile şifrenizi yenileyin.'
               : mode === 'phone-sms'
-              ? 'Telefon numaranıza gelen tek kullanımlık SMS koduyla şifresiz giriş yapın.'
-              : 'BAYRAK KUYUMCULUK Yönetim Paneline erişmek için bilgilerinizi giriniz.'}
+              ? 'Yetkili telefon numaranıza gelen 6 haneli doğrulama koduyla giriş yapın.'
+              : 'Devam etmek için yönetici bilgilerinizi giriniz.'}
           </p>
         </div>
 
-        {/* Login Method Tabs (Only on login modes) */}
         {mode !== 'forgot-password' && (
-          <div className="grid grid-cols-2 p-1 bg-[#181818] rounded-lg border border-stone-800 text-xs font-medium">
+          <div className="grid grid-cols-2 border border-[#E5DFD3] bg-[#FAF8F5] p-1 text-xs">
             <button
               type="button"
               onClick={() => switchMode('email-password')}
-              className={`py-2 px-3 rounded-md transition-all cursor-pointer flex items-center justify-center gap-1.5 ${
+              className={`py-2 px-3 flex items-center justify-center gap-1.5 transition-colors cursor-pointer ${
                 mode === 'email-password'
-                  ? 'bg-[#d4af37] text-black font-semibold shadow-sm'
-                  : 'text-stone-400 hover:text-white'
+                  ? 'bg-[#141311] text-white font-medium'
+                  : 'text-stone-600 hover:text-[#141311]'
               }`}
             >
               <Mail className="w-3.5 h-3.5" />
-              <span>E-posta & Şifre</span>
+              <span>E-posta &amp; Şifre</span>
             </button>
             <button
               type="button"
               onClick={() => switchMode('phone-sms')}
-              className={`py-2 px-3 rounded-md transition-all cursor-pointer flex items-center justify-center gap-1.5 ${
+              className={`py-2 px-3 flex items-center justify-center gap-1.5 transition-colors cursor-pointer ${
                 mode === 'phone-sms'
-                  ? 'bg-[#d4af37] text-black font-semibold shadow-sm'
-                  : 'text-stone-400 hover:text-white'
+                  ? 'bg-[#141311] text-white font-medium'
+                  : 'text-stone-600 hover:text-[#141311]'
               }`}
             >
               <Phone className="w-3.5 h-3.5" />
@@ -273,186 +228,179 @@ export const AdminLoginModal: React.FC<AdminLoginModalProps> = ({
           </div>
         )}
 
-        {/* Error Alert */}
         {errorMessage && (
-          <div className="p-3 rounded bg-rose-950/60 border border-rose-800/80 text-rose-300 text-xs flex items-center gap-2 animate-fadeIn">
-            <AlertCircle className="w-4 h-4 shrink-0 text-rose-400" />
+          <div className="p-3 bg-rose-50 border border-rose-200 text-rose-800 text-xs flex items-center gap-2">
+            <AlertCircle className="w-4 h-4 shrink-0 text-rose-600" />
             <span>{errorMessage}</span>
           </div>
         )}
 
-        {/* Success Alert */}
         {successMessage && (
-          <div className="p-3 rounded bg-emerald-950/60 border border-emerald-800/80 text-emerald-300 text-xs flex items-center gap-2 animate-fadeIn">
-            <CheckCircle2 className="w-4 h-4 shrink-0 text-emerald-400" />
+          <div className="p-3 bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs flex items-center gap-2">
+            <CheckCircle2 className="w-4 h-4 shrink-0 text-emerald-600" />
             <span>{successMessage}</span>
           </div>
         )}
 
-        {/* Simulated Incoming SMS Notification Card */}
-        {generatedCode && smsSentNotice && (
-          <div className="p-3.5 rounded-lg bg-[#181818] border border-[#d4af37]/60 shadow-[0_0_20px_rgba(212,175,55,0.15)] space-y-2 animate-fadeIn">
-            <div className="flex items-center justify-between text-xs text-[#d4af37]">
-              <div className="flex items-center gap-1.5 font-semibold">
-                <Smartphone className="w-4 h-4" />
-                <span>Gelen SMS Bildirimi</span>
-              </div>
-              <span className="text-[10px] text-stone-400 font-mono">Şimdi</span>
-            </div>
-            <p className="text-xs text-stone-300 font-light leading-relaxed">
-              <strong>BAYRAK KUYUMCULUK:</strong> Güvenlik doğrulama kodunuz:{' '}
-              <span className="font-mono text-sm font-bold text-white tracking-widest bg-black/60 px-2 py-0.5 rounded border border-[#d4af37]/40">
-                {generatedCode}
+        {generatedCode && smsSent && (
+          <div className="p-3.5 bg-[#FAF8F5] border border-[#D4AF37]/60 space-y-2 text-xs">
+            <div className="flex items-center justify-between text-stone-500">
+              <span className="font-medium text-[#141311]">SMS Doğrulama Kodu</span>
+              <span className="tabular-nums">
+                {countdown > 0 ? `${countdown} sn` : 'Süre doldu'}
               </span>
-            </p>
-            <div className="flex items-center justify-between pt-1 text-[11px]">
-              <span className="text-stone-400 font-mono">
-                {smsCountdown > 0 ? `${smsCountdown} sn içinde geçerli` : 'Süre doldu'}
+            </div>
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-base font-semibold tracking-[0.2em] text-[#141311] tabular-nums">
+                {generatedCode}
               </span>
               <button
                 type="button"
-                onClick={() => handleFillCode(generatedCode)}
-                className="text-[#d4af37] hover:underline flex items-center gap-1 cursor-pointer font-medium"
+                onClick={() => handleCopyCode(generatedCode)}
+                className="inline-flex items-center gap-1 text-[11px] text-[#8A6D1B] hover:text-[#141311] cursor-pointer"
               >
-                {copiedCode ? <Check className="w-3 h-3 text-emerald-400" /> : <Copy className="w-3 h-3" />}
-                <span>{copiedCode ? 'Koda Aktarıldı' : 'Kodu Alana Aktar'}</span>
+                {copiedCode ? (
+                  <>
+                    <Check className="w-3.5 h-3.5 text-emerald-600" />
+                    <span>Kopyalandı</span>
+                  </>
+                ) : (
+                  <>
+                    <Copy className="w-3.5 h-3.5" />
+                    <span>Kopyala</span>
+                  </>
+                )}
               </button>
             </div>
           </div>
         )}
 
-        {/* ============================================================== */}
-        {/* MODE 1: EMAIL & PASSWORD LOGIN */}
-        {/* ============================================================== */}
         {mode === 'email-password' && (
-          <form onSubmit={handleEmailLoginSubmit} className="space-y-4">
+          <form onSubmit={handleEmailLogin} className="space-y-4">
             <div>
-              <label className="block text-xs uppercase tracking-wider text-stone-300 font-medium mb-1.5">
-                Yönetici E-Postası
+              <label
+                htmlFor="login-email"
+                className="block text-[11px] uppercase tracking-wider text-stone-600 font-medium mb-1.5"
+              >
+                E-posta Adresi
               </label>
-              <div className="relative">
-                <Mail className="w-4 h-4 text-stone-500 absolute left-3.5 top-3" />
-                <input
-                  type="email"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  placeholder="admin@bayrak.com"
-                  required
-                  className="w-full bg-[#181818] border border-stone-700 focus:border-[#d4af37] focus:outline-none rounded pl-10 pr-4 py-2.5 text-xs text-white placeholder:text-stone-600 font-sans"
-                />
-              </div>
+              <input
+                id="login-email"
+                type="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                required
+                autoComplete="off"
+                className="w-full bg-[#FAF8F5] border border-[#DED7C9] focus:border-[#141311] focus:outline-none px-3.5 py-2.5 text-xs text-[#141311]"
+              />
             </div>
 
             <div>
               <div className="flex items-center justify-between mb-1.5">
-                <label className="block text-xs uppercase tracking-wider text-stone-300 font-medium">
+                <label
+                  htmlFor="login-password"
+                  className="text-[11px] uppercase tracking-wider text-stone-600 font-medium"
+                >
                   Şifre
                 </label>
                 <button
                   type="button"
                   onClick={() => switchMode('forgot-password')}
-                  className="text-xs text-[#d4af37] hover:underline cursor-pointer"
+                  className="text-xs text-[#8A6D1B] hover:text-[#141311] underline underline-offset-2 cursor-pointer"
                 >
-                  Şifremi Unuttum?
+                  Şifremi Unuttum
                 </button>
               </div>
-              <div className="relative">
-                <KeyRound className="w-4 h-4 text-stone-500 absolute left-3.5 top-3" />
-                <input
-                  type="password"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  placeholder="••••••••"
-                  required
-                  className="w-full bg-[#181818] border border-stone-700 focus:border-[#d4af37] focus:outline-none rounded pl-10 pr-4 py-2.5 text-xs text-white placeholder:text-stone-600"
-                />
-              </div>
+              <input
+                id="login-password"
+                type="password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                required
+                autoComplete="off"
+                className="w-full bg-[#FAF8F5] border border-[#DED7C9] focus:border-[#141311] focus:outline-none px-3.5 py-2.5 text-xs text-[#141311]"
+              />
             </div>
 
             <button
               type="submit"
-              className="gold-button w-full py-3 rounded text-xs font-semibold tracking-wider uppercase cursor-pointer mt-2"
+              className="btn-gold w-full py-3 text-xs font-semibold tracking-wider uppercase cursor-pointer"
             >
-              Yönetim Paneline Giriş Yap
+              Giriş Yap
             </button>
           </form>
         )}
 
-        {/* ============================================================== */}
-        {/* MODE 2: PHONE NUMBER LOGIN WITH SMS CODE */}
-        {/* ============================================================== */}
         {mode === 'phone-sms' && (
           <div className="space-y-4">
-            {!smsSentNotice ? (
+            {!smsSent ? (
               <form
                 onSubmit={(e) => {
                   e.preventDefault();
-                  handleSendSmsCode(phoneInput, 'login');
+                  handleSendCode(phoneInput, 'login');
                 }}
                 className="space-y-4"
               >
                 <div>
-                  <label className="block text-xs uppercase tracking-wider text-stone-300 font-medium mb-1.5">
-                    Yetkili Telefon Numarası
+                  <label
+                    htmlFor="sms-phone"
+                    className="block text-[11px] uppercase tracking-wider text-stone-600 font-medium mb-1.5"
+                  >
+                    Telefon Numarası
                   </label>
-                  <div className="relative">
-                    <Phone className="w-4 h-4 text-stone-500 absolute left-3.5 top-3" />
-                    <input
-                      type="tel"
-                      value={phoneInput}
-                      onChange={(e) => setPhoneInput(e.target.value)}
-                      placeholder="0532 602 02 58"
-                      required
-                      className="w-full bg-[#181818] border border-stone-700 focus:border-[#d4af37] focus:outline-none rounded pl-10 pr-4 py-2.5 text-xs text-white font-mono placeholder:text-stone-600"
-                    />
-                  </div>
-                  <p className="text-[11px] text-stone-500 mt-1">
-                    Mağazaya kayıtlı telefon numaranıza 6 haneli doğrulama SMS&apos;i iletilecektir.
-                  </p>
+                  <input
+                    id="sms-phone"
+                    type="tel"
+                    value={phoneInput}
+                    onChange={(e) => setPhoneInput(e.target.value)}
+                    placeholder="05XX XXX XX XX"
+                    required
+                    className="w-full bg-[#FAF8F5] border border-[#DED7C9] focus:border-[#141311] focus:outline-none px-3.5 py-2.5 text-xs text-[#141311] tabular-nums"
+                  />
                 </div>
 
                 <button
                   type="submit"
-                  className="gold-button w-full py-3 rounded text-xs font-semibold tracking-wider uppercase cursor-pointer"
+                  className="btn-gold w-full py-3 text-xs font-semibold tracking-wider uppercase cursor-pointer"
                 >
                   Doğrulama Kodu Gönder
                 </button>
               </form>
             ) : (
-              <form onSubmit={handlePhoneLoginVerify} className="space-y-4">
+              <form onSubmit={handleVerifyPhoneLogin} className="space-y-4">
                 <div>
-                  <label className="block text-xs uppercase tracking-wider text-stone-300 font-medium mb-1.5">
-                    SMS Doğrulama Kodu (6 Haneli)
+                  <label
+                    htmlFor="sms-code"
+                    className="block text-[11px] uppercase tracking-wider text-stone-600 font-medium mb-1.5"
+                  >
+                    6 Haneli Doğrulama Kodu
                   </label>
-                  <div className="relative">
-                    <ShieldCheck className="w-4 h-4 text-stone-500 absolute left-3.5 top-3" />
-                    <input
-                      type="text"
-                      maxLength={6}
-                      value={smsCodeInput}
-                      onChange={(e) => setSmsCodeInput(e.target.value.replace(/\D/g, ''))}
-                      placeholder="6 haneli kod"
-                      required
-                      className="w-full bg-[#181818] border border-stone-700 focus:border-[#d4af37] focus:outline-none rounded pl-10 pr-4 py-2.5 text-base tracking-widest text-center font-mono font-bold text-white placeholder:text-stone-600"
-                    />
-                  </div>
+                  <input
+                    id="sms-code"
+                    type="text"
+                    maxLength={6}
+                    value={smsCodeInput}
+                    onChange={(e) => setSmsCodeInput(e.target.value.replace(/\D/g, ''))}
+                    required
+                    className="w-full bg-[#FAF8F5] border border-[#DED7C9] focus:border-[#141311] focus:outline-none px-3.5 py-2.5 text-base tracking-[0.25em] text-center font-semibold text-[#141311] tabular-nums"
+                  />
                 </div>
 
                 <button
                   type="submit"
-                  className="gold-button w-full py-3 rounded text-xs font-semibold tracking-wider uppercase cursor-pointer"
+                  className="btn-gold w-full py-3 text-xs font-semibold tracking-wider uppercase cursor-pointer"
                 >
-                  Kodu Onayla ve Giriş Yap
+                  Onayla ve Giriş Yap
                 </button>
 
                 <div className="flex items-center justify-between text-xs pt-1">
                   <button
                     type="button"
                     onClick={() => {
-                      setSmsSentNotice(false);
+                      setSmsSent(false);
                       setGeneratedCode(null);
                     }}
-                    className="text-stone-400 hover:text-white flex items-center gap-1 cursor-pointer"
+                    className="text-stone-500 hover:text-[#141311] inline-flex items-center gap-1 cursor-pointer"
                   >
                     <ArrowLeft className="w-3.5 h-3.5" />
                     <span>Numarayı Değiştir</span>
@@ -460,14 +408,14 @@ export const AdminLoginModal: React.FC<AdminLoginModalProps> = ({
 
                   <button
                     type="button"
-                    disabled={smsCountdown > 0}
-                    onClick={() => handleSendSmsCode(phoneInput, 'login')}
-                    className={`flex items-center gap-1 cursor-pointer ${
-                      smsCountdown > 0 ? 'text-stone-600' : 'text-[#d4af37] hover:underline'
+                    disabled={countdown > 0}
+                    onClick={() => handleSendCode(phoneInput, 'login')}
+                    className={`inline-flex items-center gap-1 cursor-pointer ${
+                      countdown > 0 ? 'text-stone-400' : 'text-[#8A6D1B] hover:text-[#141311]'
                     }`}
                   >
                     <RefreshCw className="w-3 h-3" />
-                    <span>{smsCountdown > 0 ? `Tekrar Gönder (${smsCountdown}s)` : 'Kodu Tekrar Gönder'}</span>
+                    <span>{countdown > 0 ? `${countdown}s` : 'Tekrar Gönder'}</span>
                   </button>
                 </div>
               </form>
@@ -475,53 +423,47 @@ export const AdminLoginModal: React.FC<AdminLoginModalProps> = ({
           </div>
         )}
 
-        {/* ============================================================== */}
-        {/* MODE 3: ŞİFREMİ UNUTTUM FLOW */}
-        {/* ============================================================== */}
         {mode === 'forgot-password' && (
           <div className="space-y-4">
-            {!codeVerifiedForReset ? (
-              // Step A: Phone input & code verification
-              !smsSentNotice ? (
+            {!resetCodeVerified ? (
+              !smsSent ? (
                 <form
                   onSubmit={(e) => {
                     e.preventDefault();
-                    handleSendSmsCode(phoneInput, 'reset');
+                    handleSendCode(phoneInput, 'reset');
                   }}
                   className="space-y-4"
                 >
                   <div>
-                    <label className="block text-xs uppercase tracking-wider text-stone-300 font-medium mb-1.5">
+                    <label
+                      htmlFor="reset-phone"
+                      className="block text-[11px] uppercase tracking-wider text-stone-600 font-medium mb-1.5"
+                    >
                       Kayıtlı Telefon Numaranız
                     </label>
-                    <div className="relative">
-                      <Phone className="w-4 h-4 text-stone-500 absolute left-3.5 top-3" />
-                      <input
-                        type="tel"
-                        value={phoneInput}
-                        onChange={(e) => setPhoneInput(e.target.value)}
-                        placeholder="0532 602 02 58"
-                        required
-                        className="w-full bg-[#181818] border border-stone-700 focus:border-[#d4af37] focus:outline-none rounded pl-10 pr-4 py-2.5 text-xs text-white font-mono placeholder:text-stone-600"
-                      />
-                    </div>
-                    <p className="text-[11px] text-stone-500 mt-1">
-                      Şifrenizi sıfırlayabilmeniz için yetkili telefon numaranıza SMS ile onay kodu iletilecektir.
-                    </p>
+                    <input
+                      id="reset-phone"
+                      type="tel"
+                      value={phoneInput}
+                      onChange={(e) => setPhoneInput(e.target.value)}
+                      placeholder="05XX XXX XX XX"
+                      required
+                      className="w-full bg-[#FAF8F5] border border-[#DED7C9] focus:border-[#141311] focus:outline-none px-3.5 py-2.5 text-xs text-[#141311] tabular-nums"
+                    />
                   </div>
 
                   <button
                     type="submit"
-                    className="gold-button w-full py-3 rounded text-xs font-semibold tracking-wider uppercase cursor-pointer"
+                    className="btn-gold w-full py-3 text-xs font-semibold tracking-wider uppercase cursor-pointer"
                   >
                     Sıfırlama Kodu Gönder
                   </button>
 
-                  <div className="pt-2 text-center">
+                  <div className="text-center pt-1">
                     <button
                       type="button"
                       onClick={() => switchMode('email-password')}
-                      className="text-xs text-stone-400 hover:text-white inline-flex items-center gap-1 cursor-pointer"
+                      className="text-xs text-stone-500 hover:text-[#141311] inline-flex items-center gap-1 cursor-pointer"
                     >
                       <ArrowLeft className="w-3.5 h-3.5" />
                       <span>Giriş Ekranına Dön</span>
@@ -531,26 +473,26 @@ export const AdminLoginModal: React.FC<AdminLoginModalProps> = ({
               ) : (
                 <form onSubmit={handleVerifyResetCode} className="space-y-4">
                   <div>
-                    <label className="block text-xs uppercase tracking-wider text-stone-300 font-medium mb-1.5">
-                      SMS Sıfırlama Kodu (6 Haneli)
+                    <label
+                      htmlFor="reset-code"
+                      className="block text-[11px] uppercase tracking-wider text-stone-600 font-medium mb-1.5"
+                    >
+                      SMS Onay Kodu
                     </label>
-                    <div className="relative">
-                      <ShieldCheck className="w-4 h-4 text-stone-500 absolute left-3.5 top-3" />
-                      <input
-                        type="text"
-                        maxLength={6}
-                        value={smsCodeInput}
-                        onChange={(e) => setSmsCodeInput(e.target.value.replace(/\D/g, ''))}
-                        placeholder="6 haneli kod"
-                        required
-                        className="w-full bg-[#181818] border border-stone-700 focus:border-[#d4af37] focus:outline-none rounded pl-10 pr-4 py-2.5 text-base tracking-widest text-center font-mono font-bold text-white placeholder:text-stone-600"
-                      />
-                    </div>
+                    <input
+                      id="reset-code"
+                      type="text"
+                      maxLength={6}
+                      value={smsCodeInput}
+                      onChange={(e) => setSmsCodeInput(e.target.value.replace(/\D/g, ''))}
+                      required
+                      className="w-full bg-[#FAF8F5] border border-[#DED7C9] focus:border-[#141311] focus:outline-none px-3.5 py-2.5 text-base tracking-[0.25em] text-center font-semibold text-[#141311] tabular-nums"
+                    />
                   </div>
 
                   <button
                     type="submit"
-                    className="gold-button w-full py-3 rounded text-xs font-semibold tracking-wider uppercase cursor-pointer"
+                    className="btn-gold w-full py-3 text-xs font-semibold tracking-wider uppercase cursor-pointer"
                   >
                     Kodu Doğrula
                   </button>
@@ -559,71 +501,75 @@ export const AdminLoginModal: React.FC<AdminLoginModalProps> = ({
                     <button
                       type="button"
                       onClick={() => {
-                        setSmsSentNotice(false);
+                        setSmsSent(false);
                         setGeneratedCode(null);
                       }}
-                      className="text-stone-400 hover:text-white flex items-center gap-1 cursor-pointer"
+                      className="text-stone-500 hover:text-[#141311] inline-flex items-center gap-1 cursor-pointer"
                     >
                       <ArrowLeft className="w-3.5 h-3.5" />
-                      <span>Numarayı Değiştir</span>
+                      <span>Geri</span>
                     </button>
-
                     <button
                       type="button"
-                      disabled={smsCountdown > 0}
-                      onClick={() => handleSendSmsCode(phoneInput, 'reset')}
-                      className={`flex items-center gap-1 cursor-pointer ${
-                        smsCountdown > 0 ? 'text-stone-600' : 'text-[#d4af37] hover:underline'
+                      disabled={countdown > 0}
+                      onClick={() => handleSendCode(phoneInput, 'reset')}
+                      className={`inline-flex items-center gap-1 cursor-pointer ${
+                        countdown > 0 ? 'text-stone-400' : 'text-[#8A6D1B] hover:text-[#141311]'
                       }`}
                     >
                       <RefreshCw className="w-3 h-3" />
-                      <span>{smsCountdown > 0 ? `Tekrar Gönder (${smsCountdown}s)` : 'Kodu Tekrar Gönder'}</span>
+                      <span>{countdown > 0 ? `${countdown}s` : 'Tekrar Gönder'}</span>
                     </button>
                   </div>
                 </form>
               )
             ) : (
-              // Step B: Set new password
-              <form onSubmit={handleSetNewPassword} className="space-y-4 animate-fadeIn">
+              <form onSubmit={handleSaveNewPassword} className="space-y-4">
                 <div>
-                  <label className="block text-xs uppercase tracking-wider text-stone-300 font-medium mb-1.5">
+                  <label
+                    htmlFor="new-pass"
+                    className="block text-[11px] uppercase tracking-wider text-stone-600 font-medium mb-1.5"
+                  >
                     Yeni Şifre
                   </label>
                   <div className="relative">
-                    <KeyRound className="w-4 h-4 text-stone-500 absolute left-3.5 top-3" />
+                    <KeyRound className="w-4 h-4 text-stone-400 absolute left-3 top-2.5" />
                     <input
+                      id="new-pass"
                       type="password"
                       value={newPassword}
                       onChange={(e) => setNewPassword(e.target.value)}
-                      placeholder="Yeni şifrenizi giriniz"
                       required
-                      className="w-full bg-[#181818] border border-stone-700 focus:border-[#d4af37] focus:outline-none rounded pl-10 pr-4 py-2.5 text-xs text-white placeholder:text-stone-600"
+                      className="w-full bg-[#FAF8F5] border border-[#DED7C9] focus:border-[#141311] focus:outline-none pl-9 pr-3.5 py-2.5 text-xs text-[#141311]"
                     />
                   </div>
                 </div>
 
                 <div>
-                  <label className="block text-xs uppercase tracking-wider text-stone-300 font-medium mb-1.5">
-                    Yeni Şifre Tekrar
+                  <label
+                    htmlFor="confirm-pass"
+                    className="block text-[11px] uppercase tracking-wider text-stone-600 font-medium mb-1.5"
+                  >
+                    Yeni Şifre (Tekrar)
                   </label>
                   <div className="relative">
-                    <KeyRound className="w-4 h-4 text-stone-500 absolute left-3.5 top-3" />
+                    <KeyRound className="w-4 h-4 text-stone-400 absolute left-3 top-2.5" />
                     <input
+                      id="confirm-pass"
                       type="password"
                       value={confirmPassword}
                       onChange={(e) => setConfirmPassword(e.target.value)}
-                      placeholder="Yeni şifrenizi tekrar giriniz"
                       required
-                      className="w-full bg-[#181818] border border-stone-700 focus:border-[#d4af37] focus:outline-none rounded pl-10 pr-4 py-2.5 text-xs text-white placeholder:text-stone-600"
+                      className="w-full bg-[#FAF8F5] border border-[#DED7C9] focus:border-[#141311] focus:outline-none pl-9 pr-3.5 py-2.5 text-xs text-[#141311]"
                     />
                   </div>
                 </div>
 
                 <button
                   type="submit"
-                  className="gold-button w-full py-3 rounded text-xs font-semibold tracking-wider uppercase cursor-pointer"
+                  className="btn-gold w-full py-3 text-xs font-semibold tracking-wider uppercase cursor-pointer"
                 >
-                  Yeni Şifreyi Kaydet ve Giriş Yap
+                  Şifreyi Güncelle
                 </button>
               </form>
             )}

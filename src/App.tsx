@@ -1,10 +1,5 @@
-/**
- * @license
- * SPDX-License-Identifier: Apache-2.0
- */
-
-import React, { useState, useEffect } from 'react';
-import { StoreInfo, AdminAuth, Product, GoldRates } from './types';
+import { useEffect, useState } from 'react';
+import { AdminAuth, GoldRates, Product, StoreInfo } from './types';
 import { StorageService } from './data/storage';
 import { Header } from './components/Header';
 import { Hero } from './components/Hero';
@@ -19,50 +14,56 @@ import { AdminLoginModal } from './components/AdminLoginModal';
 import { AdminDashboard } from './components/AdminDashboard';
 
 export default function App() {
-  // Store Data States
   const [storeInfo, setStoreInfo] = useState<StoreInfo>(() => StorageService.getStoreInfo());
   const [adminAuth, setAdminAuth] = useState<AdminAuth>(() => StorageService.getAdminAuth());
   const [products, setProducts] = useState<Product[]>(() => StorageService.getProducts());
   const [goldRates, setGoldRates] = useState<GoldRates>(() => StorageService.getGoldRates());
 
-  // Authentication & UI States
-  const [isAdminLoggedIn, setIsAdminLoggedIn] = useState<boolean>(() => StorageService.isAdminLoggedIn());
-  const [isLoginModalOpen, setIsLoginModalOpen] = useState<boolean>(false);
-  const [isAdminDashboardOpen, setIsAdminDashboardOpen] = useState<boolean>(false);
+  const [isAdminLoggedIn, setIsAdminLoggedIn] = useState(() => StorageService.isAdminLoggedIn());
+  const [isLoginModalOpen, setIsLoginModalOpen] = useState(false);
+  const [isAdminDashboardOpen, setIsAdminDashboardOpen] = useState(false);
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
 
-  // Check URL pathname or hash for /admin or /yöneticipaneli
   useEffect(() => {
     const path = window.location.pathname.toLowerCase();
     const hash = window.location.hash.toLowerCase();
-    if (path.includes('/admin') || path.includes('/yonetici') || hash === '#admin' || hash === '#yonetici') {
-      if (StorageService.isAdminLoggedIn()) {
-        setIsAdminDashboardOpen(true);
-      } else {
-        setIsLoginModalOpen(true);
-      }
+    const wantsAdmin =
+      path.includes('/admin') ||
+      path.includes('/yonetici') ||
+      hash === '#admin' ||
+      hash === '#yonetici';
+
+    if (!wantsAdmin) return;
+
+    if (StorageService.isAdminLoggedIn()) {
+      setIsAdminDashboardOpen(true);
+    } else {
+      setIsLoginModalOpen(true);
     }
   }, []);
 
-  // Handlers for updating data
-  const handleSaveStoreInfo = (newInfo: StoreInfo) => {
-    setStoreInfo(newInfo);
-    StorageService.saveStoreInfo(newInfo);
+  const scrollToSection = (id: string) => {
+    document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' });
   };
 
-  const handleSaveAdminAuth = (newAuth: AdminAuth) => {
-    setAdminAuth(newAuth);
-    StorageService.saveAdminAuth(newAuth);
+  const handleSaveStoreInfo = (next: StoreInfo) => {
+    setStoreInfo(next);
+    StorageService.saveStoreInfo(next);
   };
 
-  const handleSaveProducts = (newProducts: Product[]) => {
-    setProducts(newProducts);
-    StorageService.saveProducts(newProducts);
+  const handleSaveAdminAuth = (next: AdminAuth) => {
+    setAdminAuth(next);
+    StorageService.saveAdminAuth(next);
   };
 
-  const handleSaveGoldRates = (newRates: GoldRates) => {
-    setGoldRates(newRates);
-    StorageService.saveGoldRates(newRates);
+  const handleSaveProducts = (next: Product[]) => {
+    setProducts(next);
+    StorageService.saveProducts(next);
+  };
+
+  const handleSaveGoldRates = (next: GoldRates) => {
+    setGoldRates(next);
+    StorageService.saveGoldRates(next);
   };
 
   const handleResetAllData = () => {
@@ -86,96 +87,59 @@ export default function App() {
     setIsAdminDashboardOpen(false);
   };
 
-  const handleOpenAdminTrigger = () => {
-    if (isAdminLoggedIn) {
-      setIsAdminDashboardOpen(true);
-    } else {
-      setIsLoginModalOpen(true);
-    }
-  };
-
-  // Scroll navigation helpers
-  const scrollToCatalog = () => {
-    const el = document.getElementById('katalog');
-    if (el) el.scrollIntoView({ behavior: 'smooth' });
-  };
-
-  const scrollToCalculator = () => {
-    const el = document.getElementById('altin-hesaplama');
-    if (el) el.scrollIntoView({ behavior: 'smooth' });
-  };
-
-  const scrollToMap = () => {
-    const el = document.getElementById('magaza-konum');
-    if (el) el.scrollIntoView({ behavior: 'smooth' });
-  };
-
   return (
-    <div className="min-h-screen bg-[#0a0a0a] text-[#f5f5f5] flex flex-col selection:bg-[#d4af37] selection:text-black">
-      {/* Header */}
+    <div className="min-h-screen bg-[#FAF8F5] text-[#141311] flex flex-col">
       <Header
         storeInfo={storeInfo}
         isAdmin={isAdminLoggedIn}
-        onOpenAdmin={handleOpenAdminTrigger}
-        onNavigateToCatalog={scrollToCatalog}
-        onNavigateToCalculator={scrollToCalculator}
-        onNavigateToMap={scrollToMap}
+        onOpenAdmin={() =>
+          isAdminLoggedIn ? setIsAdminDashboardOpen(true) : setIsLoginModalOpen(true)
+        }
+        onNavigateToCatalog={() => scrollToSection('katalog')}
+        onNavigateToCalculator={() => scrollToSection('altin-hesaplama')}
+        onNavigateToMap={() => scrollToSection('magaza-konum')}
       />
 
-      {/* Main Content Area */}
       <main className="flex-1">
-        {/* Hero Section with Live Ticker */}
         <Hero
           storeInfo={storeInfo}
           goldRates={goldRates}
-          onExploreCatalog={scrollToCatalog}
-          onOpenCalculator={scrollToCalculator}
+          onExploreCatalog={() => scrollToSection('katalog')}
+          onOpenCalculator={() => scrollToSection('altin-hesaplama')}
         />
 
-        {/* Live Gold Price Calculator */}
-        <GoldCalculator
-          goldRates={goldRates}
-          storeInfo={storeInfo}
-        />
-
-        {/* Product Catalog & Showcase */}
         <ProductCatalog
           products={products}
           storeInfo={storeInfo}
-          onSelectProduct={(p) => setSelectedProduct(p)}
+          onSelectProduct={setSelectedProduct}
         />
 
-        {/* Brand Heritage & Craftsmanship */}
+        <GoldCalculator goldRates={goldRates} storeInfo={storeInfo} />
+
         <AboutAndTrust />
 
-        {/* Store Location & Google Map */}
         <StoreMap storeInfo={storeInfo} />
       </main>
 
-      {/* Footer */}
       <Footer
         storeInfo={storeInfo}
         isAdmin={isAdminLoggedIn}
-        onOpenAdmin={handleOpenAdminTrigger}
-        onNavigateToCatalog={scrollToCatalog}
-        onNavigateToCalculator={scrollToCalculator}
-        onNavigateToMap={scrollToMap}
+        onOpenAdmin={() =>
+          isAdminLoggedIn ? setIsAdminDashboardOpen(true) : setIsLoginModalOpen(true)
+        }
+        onNavigateToCatalog={() => scrollToSection('katalog')}
+        onNavigateToCalculator={() => scrollToSection('altin-hesaplama')}
+        onNavigateToMap={() => scrollToSection('magaza-konum')}
       />
 
-      {/* Floating WhatsApp Quick Contact Button */}
-      <FloatingWhatsApp
-        phone={storeInfo.whatsapp}
-        storeName={storeInfo.name}
-      />
+      <FloatingWhatsApp phone={storeInfo.whatsapp} storeName={storeInfo.name} />
 
-      {/* Product Detail Quick View Modal */}
       <ProductModal
         product={selectedProduct}
         storeInfo={storeInfo}
         onClose={() => setSelectedProduct(null)}
       />
 
-      {/* Admin Login Modal */}
       {isLoginModalOpen && (
         <AdminLoginModal
           adminAuth={adminAuth}
@@ -186,7 +150,6 @@ export default function App() {
         />
       )}
 
-      {/* Full Admin Management Dashboard */}
       {isAdminDashboardOpen && isAdminLoggedIn && (
         <AdminDashboard
           storeInfo={storeInfo}

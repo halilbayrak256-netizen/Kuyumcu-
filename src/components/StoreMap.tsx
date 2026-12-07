@@ -1,6 +1,6 @@
 import React from 'react';
+import { Clock, MapPin, MessageCircle, Navigation, Phone } from 'lucide-react';
 import { StoreInfo } from '../types';
-import { MapPin, Phone, Clock, Navigation, MessageCircle } from 'lucide-react';
 import { buildWhatsAppLink, sanitizeMapUrl } from '../data/storage';
 
 interface StoreMapProps {
@@ -9,89 +9,83 @@ interface StoreMapProps {
 
 export const StoreMap: React.FC<StoreMapProps> = ({ storeInfo }) => {
   const mapSrc = sanitizeMapUrl(storeInfo.mapEmbedUrl);
-  const cleanPhone = storeInfo.phone.replace(/\s+/g, '');
-  const whatsappUrl = buildWhatsAppLink(storeInfo.whatsapp, 'Merhaba Bayrak Kuyumculuk, mağaza adresiniz ve çalışma saatleriniz hakkında bilgi alabilir miyim?');
-
-  // Direct Google Maps navigation link
-  const googleMapsDirectionsUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
-    'Bayrak Kuyumculuk Akçakale Şanlıurfa İbrahim Gündoğan Caddesi Başkent Apartmanı'
+  const whatsappUrl = buildWhatsAppLink(
+    storeInfo.whatsapp,
+    'Merhaba Bayrak Kuyumculuk, mağaza adresiniz ve çalışma saatleriniz hakkında bilgi alabilir miyim?'
+  );
+  const directionsUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
+    `${storeInfo.name} ${storeInfo.address}`
   )}`;
 
   return (
-    <section id="magaza-konum" className="py-16 bg-[#0a0a0a] border-b border-[#d4af37]/20 scroll-mt-20">
+    <section
+      id="magaza-konum"
+      className="py-16 lg:py-20 bg-[#F2EFE8] text-[#141311] border-t border-[#E2DCCE] scroll-mt-20"
+    >
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="text-center max-w-2xl mx-auto mb-12 space-y-2">
-          <div className="flex items-center justify-center gap-2 text-xs tracking-[0.2em] uppercase text-[#d4af37] font-medium">
-            <MapPin className="w-4 h-4" />
-            <span>Fiziki Mağazamız & İletişim</span>
-          </div>
-          <h2 className="text-3xl sm:text-4xl font-serif-luxury font-medium text-white">
-            Akçakale&apos;de <span className="gold-gradient-text italic font-semibold">Bizi Ziyaret Edin</span>
-          </h2>
-          <p className="text-stone-400 text-sm font-light">
-            Sizleri mağazamızda ağırlamaktan onur duyarız. Altın, takı veya özel tasarım siparişleriniz için çayımızı içmeye bekleriz.
+        <div className="max-w-2xl mb-10">
+          <p className="text-xs tracking-[0.2em] uppercase text-[#8A6D1B] font-medium mb-2">
+            Mağaza &amp; İletişim
           </p>
+          <h2 className="font-display text-3xl sm:text-4xl font-medium text-[#141311]">
+            Akçakale Mağazamızı Ziyaret Edin
+          </h2>
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-stretch">
-          {/* Store Info details */}
-          <div className="lg:col-span-5 luxury-card rounded-xl p-6 sm:p-8 flex flex-col justify-between space-y-6">
+          <div className="lg:col-span-5 bg-white border border-[#E2DCCE] p-6 sm:p-8 flex flex-col justify-between space-y-6">
             <div className="space-y-6">
               <div>
-                <span className="text-xs uppercase tracking-widest text-[#d4af37] font-semibold">
-                  Mağaza Lokasyonu
-                </span>
-                <h3 className="text-xl sm:text-2xl font-serif-luxury text-white mt-1">
+                <h3 className="font-display text-2xl font-medium text-[#141311]">
                   {storeInfo.name}
                 </h3>
+                <p className="text-xs text-stone-500 mt-1">Akçakale, Şanlıurfa</p>
               </div>
 
-              {/* Address */}
-              <div className="flex items-start gap-3.5 text-xs text-stone-300">
-                <div className="p-2.5 rounded bg-[#1c1c1c] text-[#d4af37] shrink-0 border border-stone-800">
-                  <MapPin className="w-4 h-4" />
+              <div className="space-y-4 text-xs text-stone-600 border-t border-[#EFEAE0] pt-5">
+                <div className="flex items-start gap-3">
+                  <MapPin className="w-4 h-4 text-[#8A6D1B] shrink-0 mt-0.5" />
+                  <div>
+                    <span className="font-semibold text-[#141311] block mb-0.5">Adres</span>
+                    <p className="leading-relaxed">{storeInfo.address}</p>
+                  </div>
                 </div>
-                <div>
-                  <span className="font-semibold text-white block mb-0.5">Açık Adres:</span>
-                  <p className="leading-relaxed text-stone-300 font-light">
-                    {storeInfo.address}
-                  </p>
-                </div>
-              </div>
 
-              {/* Phone & WhatsApp */}
-              <div className="flex items-start gap-3.5 text-xs text-stone-300">
-                <div className="p-2.5 rounded bg-[#1c1c1c] text-[#d4af37] shrink-0 border border-stone-800">
-                  <Phone className="w-4 h-4" />
+                <div className="flex items-start gap-3">
+                  <Phone className="w-4 h-4 text-[#8A6D1B] shrink-0 mt-0.5" />
+                  <div>
+                    <span className="font-semibold text-[#141311] block mb-0.5">
+                      Telefon &amp; WhatsApp
+                    </span>
+                    <a
+                      href={`tel:${storeInfo.phone.replace(/\s+/g, '')}`}
+                      className="text-sm font-medium text-[#141311] hover:text-[#8A6D1B] tabular-nums"
+                    >
+                      {storeInfo.phone}
+                    </a>
+                  </div>
                 </div>
-                <div>
-                  <span className="font-semibold text-white block mb-0.5">Telefon & WhatsApp:</span>
-                  <p className="font-mono text-stone-200">{storeInfo.phone}</p>
-                  <p className="text-stone-500 text-[11px] mt-0.5">Hızlı cevap ve fiyat danışma hattı</p>
-                </div>
-              </div>
 
-              {/* Hours */}
-              <div className="flex items-start gap-3.5 text-xs text-stone-300">
-                <div className="p-2.5 rounded bg-[#1c1c1c] text-[#d4af37] shrink-0 border border-stone-800">
-                  <Clock className="w-4 h-4" />
-                </div>
-                <div>
-                  <span className="font-semibold text-white block mb-0.5">Çalışma Saatleri:</span>
-                  <p className="text-stone-300">{storeInfo.workingHours}</p>
+                <div className="flex items-start gap-3">
+                  <Clock className="w-4 h-4 text-[#8A6D1B] shrink-0 mt-0.5" />
+                  <div>
+                    <span className="font-semibold text-[#141311] block mb-0.5">
+                      Çalışma Saatleri
+                    </span>
+                    <p>{storeInfo.workingHours}</p>
+                  </div>
                 </div>
               </div>
             </div>
 
-            {/* Action buttons */}
-            <div className="pt-4 border-t border-stone-800 grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div className="pt-4 border-t border-[#EFEAE0] grid grid-cols-1 sm:grid-cols-2 gap-3">
               <a
-                href={googleMapsDirectionsUrl}
+                href={directionsUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="gold-button py-3 px-4 rounded text-xs font-semibold uppercase tracking-wider text-center flex items-center justify-center gap-2"
+                className="btn-gold py-3 px-4 text-xs font-semibold uppercase tracking-wider text-center flex items-center justify-center gap-2"
               >
-                <Navigation className="w-4 h-4" />
+                <Navigation className="w-3.5 h-3.5" />
                 <span>Yol Tarifi Al</span>
               </a>
 
@@ -99,38 +93,34 @@ export const StoreMap: React.FC<StoreMapProps> = ({ storeInfo }) => {
                 href={whatsappUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="py-3 px-4 rounded bg-[#1a1a1a] hover:bg-[#252525] border border-stone-800 hover:border-[#d4af37]/40 text-stone-200 text-xs font-medium tracking-wider uppercase text-center flex items-center justify-center gap-2 transition-all"
+                className="py-3 px-4 bg-[#FAF8F5] hover:bg-[#EFECE5] border border-[#D8D1C3] text-[#141311] text-xs font-medium tracking-wider uppercase text-center flex items-center justify-center gap-2 transition-colors"
               >
-                <MessageCircle className="w-4 h-4 text-[#25D366]" />
-                <span>WhatsApp Konum</span>
+                <MessageCircle className="w-3.5 h-3.5 text-[#1CA64C]" />
+                <span>WhatsApp</span>
               </a>
             </div>
           </div>
 
-          {/* Interactive Google Map Area */}
-          <div className="lg:col-span-7 rounded-xl overflow-hidden border border-[#d4af37]/30 bg-[#121212] min-h-[380px] sm:min-h-[440px] relative shadow-xl">
+          <div className="lg:col-span-7 border border-[#DED7C9] bg-white min-h-[360px] sm:min-h-[420px]">
             {mapSrc ? (
               <iframe
-                title="Bayrak Kuyumculuk Harita Konumu"
+                title="Bayrak Kuyumculuk Mağaza Konumu"
                 src={mapSrc}
                 width="100%"
                 height="100%"
-                className="w-full h-full min-h-[380px] sm:min-h-[440px] border-0 grayscale-[0.2] contrast-[1.1] opacity-90 hover:opacity-100 transition-opacity"
+                className="w-full h-full min-h-[360px] sm:min-h-[420px] border-0"
                 loading="lazy"
                 referrerPolicy="no-referrer-when-downgrade"
               />
             ) : (
               <div className="w-full h-full flex flex-col items-center justify-center p-8 text-center space-y-3">
-                <MapPin className="w-8 h-8 text-[#d4af37]" />
-                <p className="text-sm text-stone-300 font-medium">Google Harita Konumu</p>
-                <p className="text-xs text-stone-500 max-w-sm">
-                  {storeInfo.address}
-                </p>
+                <MapPin className="w-7 h-7 text-[#8A6D1B]" />
+                <p className="text-sm text-[#141311] font-medium">{storeInfo.address}</p>
                 <a
-                  href={googleMapsDirectionsUrl}
+                  href={directionsUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="gold-button py-2 px-4 rounded text-xs font-semibold"
+                  className="btn-gold py-2 px-4 text-xs font-semibold"
                 >
                   Haritada Aç
                 </a>

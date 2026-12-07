@@ -1,6 +1,6 @@
 import React from 'react';
+import { Lock, MapPin, Phone, ShieldCheck } from 'lucide-react';
 import { StoreInfo } from '../types';
-import { Phone, MapPin, Clock, Lock, ShieldCheck } from 'lucide-react';
 import { buildWhatsAppLink } from '../data/storage';
 
 interface FooterProps {
@@ -26,63 +26,54 @@ export const Footer: React.FC<FooterProps> = ({
   );
 
   return (
-    <footer className="bg-[#080808] border-t border-[#d4af37]/20 text-stone-400 text-xs">
+    <footer className="bg-[#0E0D0B] border-t border-[#27241E] text-stone-400 text-xs">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14">
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-10">
-          {/* Brand Info */}
           <div className="lg:col-span-5 space-y-4">
-            <div className="flex items-center gap-3">
-              <span className="w-8 h-8 rounded-full border border-[#d4af37] flex items-center justify-center bg-[#141414] text-[#d4af37] font-serif font-bold text-base">
-                B
-              </span>
-              <span className="text-xl font-serif-luxury tracking-widest text-white font-semibold">
-                {storeInfo.name}
-              </span>
-            </div>
-            <p className="text-stone-400 font-light leading-relaxed max-w-sm">
-              Akçakale ve Şanlıurfa&apos;da güvenin, zarafetin ve yatırımın vazgeçilmez adresi. 22 ayar altın, bilezik, pırlanta ve takı koleksiyonlarımızla hizmetinizdeyiz.
+            <span className="font-display text-2xl tracking-[0.16em] text-white font-semibold block">
+              {storeInfo.name}
+            </span>
+            <p className="text-stone-400 leading-relaxed max-w-sm">
+              Akçakale ve Şanlıurfa&apos;da 22 ayar bilezik, pırlanta, kolye, saat ve yatırım altınlarıyla güvenilir kuyumculuk hizmeti.
             </p>
-            <div className="pt-2 text-stone-400">
-              <p className="text-stone-300 font-medium">{storeInfo.workingHours}</p>
-            </div>
+            <p className="text-stone-300">{storeInfo.workingHours}</p>
           </div>
 
-          {/* Quick Links */}
           <div className="lg:col-span-3 space-y-3">
-            <h4 className="text-white font-semibold uppercase tracking-wider text-xs">
-              Hızlı Menü
+            <h4 className="text-white font-medium uppercase tracking-wider text-[11px]">
+              Sayfalar
             </h4>
-            <ul className="space-y-2">
+            <ul className="space-y-2.5">
               <li>
                 <button
+                  type="button"
                   onClick={onNavigateToCatalog}
-                  className="hover:text-[#d4af37] transition-colors cursor-pointer"
+                  className="hover:text-[#D4AF37] transition-colors cursor-pointer"
                 >
-                  Altın & Mücevher Kataloğu
+                  Ürün Kataloğu
                 </button>
               </li>
               <li>
                 <button
+                  type="button"
                   onClick={onNavigateToCalculator}
-                  className="hover:text-[#d4af37] transition-colors cursor-pointer"
+                  className="hover:text-[#D4AF37] transition-colors cursor-pointer"
                 >
-                  Canlı Altın Değeri Hesapla
+                  Altın Değeri Hesapla
                 </button>
               </li>
               <li>
-                <a
-                  href="#hakkimizda"
-                  className="hover:text-[#d4af37] transition-colors"
-                >
-                  Hakkımızda & Kalite Politikası
+                <a href="#hakkimizda" className="hover:text-[#D4AF37] transition-colors">
+                  Hakkımızda
                 </a>
               </li>
               <li>
                 <button
+                  type="button"
                   onClick={onNavigateToMap}
-                  className="hover:text-[#d4af37] transition-colors cursor-pointer"
+                  className="hover:text-[#D4AF37] transition-colors cursor-pointer"
                 >
-                  Mağaza Konumu & Harita
+                  Mağaza Konumu
                 </button>
               </li>
               <li>
@@ -90,29 +81,28 @@ export const Footer: React.FC<FooterProps> = ({
                   href={whatsappUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="text-[#25D366] hover:underline"
+                  className="text-stone-200 hover:text-[#25D366] transition-colors"
                 >
-                  WhatsApp Hızlı Destek
+                  WhatsApp İletişim
                 </a>
               </li>
             </ul>
           </div>
 
-          {/* Contact Summary */}
           <div className="lg:col-span-4 space-y-3">
-            <h4 className="text-white font-semibold uppercase tracking-wider text-xs">
-              İletişim & Adres
+            <h4 className="text-white font-medium uppercase tracking-wider text-[11px]">
+              İletişim
             </h4>
-            <div className="space-y-2 text-stone-400 leading-relaxed font-light">
+            <div className="space-y-2.5 text-stone-400 leading-relaxed">
               <div className="flex items-start gap-2">
-                <MapPin className="w-4 h-4 text-[#d4af37] shrink-0 mt-0.5" />
+                <MapPin className="w-4 h-4 text-[#D4AF37] shrink-0 mt-0.5" />
                 <span>{storeInfo.address}</span>
               </div>
               <div className="flex items-center gap-2">
-                <Phone className="w-4 h-4 text-[#d4af37] shrink-0" />
+                <Phone className="w-4 h-4 text-[#D4AF37] shrink-0" />
                 <a
                   href={`tel:${storeInfo.phone.replace(/\s+/g, '')}`}
-                  className="text-stone-200 hover:text-[#d4af37] font-mono"
+                  className="text-stone-200 hover:text-[#D4AF37] tabular-nums"
                 >
                   {storeInfo.phone}
                 </a>
@@ -121,18 +111,19 @@ export const Footer: React.FC<FooterProps> = ({
 
             <div className="pt-3">
               <button
+                type="button"
                 onClick={onOpenAdmin}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded bg-[#161616] hover:bg-[#222222] text-stone-400 hover:text-[#d4af37] border border-stone-800 transition-colors cursor-pointer text-[11px]"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-[#181612] hover:bg-[#221F1A] text-stone-300 hover:text-[#D4AF37] border border-[#2C2820] transition-colors cursor-pointer text-[11px]"
               >
                 {isAdmin ? (
                   <>
-                    <ShieldCheck className="w-3.5 h-3.5 text-[#d4af37]" />
-                    <span>Yönetim Masası (Giriş Yapıldı)</span>
+                    <ShieldCheck className="w-3.5 h-3.5 text-[#D4AF37]" />
+                    <span>Yönetim Paneli Açık</span>
                   </>
                 ) : (
                   <>
                     <Lock className="w-3.5 h-3.5" />
-                    <span>Yönetici Paneli Girişi</span>
+                    <span>Yönetici Girişi</span>
                   </>
                 )}
               </button>
@@ -140,14 +131,11 @@ export const Footer: React.FC<FooterProps> = ({
           </div>
         </div>
 
-        {/* Bottom copyright line */}
-        <div className="mt-12 pt-6 border-t border-stone-900 flex flex-col sm:flex-row items-center justify-between gap-4 text-[11px] text-stone-400">
-          <p>© {new Date().getFullYear()} {storeInfo.name} · Tüm Hakları Saklıdır.</p>
-          <div className="flex items-center gap-3">
-            <span>Akçakale / Şanlıurfa</span>
-            <span aria-hidden="true">·</span>
-            <span>Tam Ayar Kuyumcu Güvencesi</span>
-          </div>
+        <div className="mt-12 pt-6 border-t border-[#201D18] flex flex-col sm:flex-row items-center justify-between gap-4 text-[11px] text-stone-500">
+          <p>
+            © {new Date().getFullYear()} {storeInfo.name} · Tüm hakları saklıdır.
+          </p>
+          <span>Akçakale / Şanlıurfa</span>
         </div>
       </div>
     </footer>

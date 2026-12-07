@@ -4,7 +4,7 @@ export interface Product {
   id: string;
   name: string;
   category: ProductCategory;
-  karat: string; // e.g. '22 Ayar', '14 Ayar', '24 Ayar', '18 Ayar'
+  karat: string;
   gram: number;
   price: number;
   image: string;
@@ -26,8 +26,8 @@ export interface StoreInfo {
 
 export interface AdminAuth {
   email: string;
-  phone: string; // authorized phone number for SMS login and password recovery
-  passwordHash: string; // stored plaintext/simple in localStorage for 100% local operation
+  phone: string;
+  passwordHash: string;
 }
 
 export interface GoldRates {

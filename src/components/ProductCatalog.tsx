@@ -1,7 +1,7 @@
-import React, { useState, useMemo } from 'react';
-import { Product, ProductCategory, StoreInfo } from '../types';
-import { Search, Eye, MessageCircle, SlidersHorizontal, Check } from 'lucide-react';
-import { buildWhatsAppLink } from '../data/storage';
+import React, { useMemo, useState } from 'react';
+import { MessageCircle, Search, X } from 'lucide-react';
+import { Product, StoreInfo } from '../types';
+import { buildWhatsAppLink, formatTRY } from '../data/storage';
 
 interface ProductCatalogProps {
   products: Product[];
@@ -9,146 +9,141 @@ interface ProductCatalogProps {
   onSelectProduct: (product: Product) => void;
 }
 
+type SortOption = 'featured' | 'price-asc' | 'price-desc' | 'gram-asc' | 'gram-desc';
+
+const CATEGORIES = ['Tümü', 'Bilezik', 'Yüzük', 'Kolye', 'Saat', 'Aksesuar'] as const;
+const KARAT_OPTIONS = ['Tümü', '24 Ayar', '22 Ayar', '18 Ayar', '14 Ayar', 'Mücevher'] as const;
+
 export const ProductCatalog: React.FC<ProductCatalogProps> = ({
   products,
   storeInfo,
   onSelectProduct,
 }) => {
   const [selectedCategory, setSelectedCategory] = useState<string>('Tümü');
+  const [selectedKarat, setSelectedKarat] = useState<string>('Tümü');
   const [searchQuery, setSearchQuery] = useState<string>('');
-  const [selectedKaratFilter, setSelectedKaratFilter] = useState<string>('Tümü');
-  const [sortBy, setSortBy] = useState<'featured' | 'price-asc' | 'price-desc' | 'gram-asc' | 'gram-desc'>('featured');
-
-  const categories: string[] = ['Tümü', 'Bilezik', 'Yüzük', 'Kolye', 'Saat', 'Aksesuar'];
-  const karatOptions: string[] = ['Tümü', '24 Ayar', '22 Ayar', '18 Ayar', '14 Ayar', 'Mücevher'];
+  const [sortBy, setSortBy] = useState<SortOption>('featured');
 
   const filteredProducts = useMemo(() => {
+    const query = searchQuery.trim().toLowerCase();
+
     return products
       .filter((item) => {
-        // Category filter
-        if (selectedCategory !== 'Tümü' && item.category !== selectedCategory) {
-          return false;
-        }
-        // Karat filter
-        if (selectedKaratFilter !== 'Tümü' && !item.karat.includes(selectedKaratFilter)) {
-          return false;
-        }
-        // Search filter
-        if (searchQuery.trim() !== '') {
-          const q = searchQuery.toLowerCase().trim();
-          const matchName = item.name.toLowerCase().includes(q);
-          const matchCategory = item.category.toLowerCase().includes(q);
-          const matchKarat = item.karat.toLowerCase().includes(q);
-          const matchDesc = item.description.toLowerCase().includes(q);
-          if (!matchName && !matchCategory && !matchKarat && !matchDesc) {
-            return false;
-          }
+        if (selectedCategory !== 'Tümü' && item.category !== selectedCategory) return false;
+        if (selectedKarat !== 'Tümü' && !item.karat.includes(selectedKarat)) return false;
+        if (query) {
+          const haystack = `${item.name} ${item.category} ${item.karat} ${item.description}`.toLowerCase();
+          if (!haystack.includes(query)) return false;
         }
         return true;
       })
       .sort((a, b) => {
-        if (sortBy === 'price-asc') return a.price - b.price;
-        if (sortBy === 'price-desc') return b.price - a.price;
-        if (sortBy === 'gram-asc') return a.gram - b.gram;
-        if (sortBy === 'gram-desc') return b.gram - a.gram;
-        // featured default
-        if (a.isFeatured && !b.isFeatured) return -1;
-        if (!a.isFeatured && b.isFeatured) return 1;
-        return 0;
+        switch (sortBy) {
+          case 'price-asc':
+            return a.price - b.price;
+          case 'price-desc':
+            return b.price - a.price;
+          case 'gram-asc':
+            return a.gram - b.gram;
+          case 'gram-desc':
+            return b.gram - a.gram;
+          default:
+            return Number(b.isFeatured) - Number(a.isFeatured);
+        }
       });
-  }, [products, selectedCategory, selectedKaratFilter, searchQuery, sortBy]);
+  }, [products, selectedCategory, selectedKarat, searchQuery, sortBy]);
 
   return (
-    <section id="katalog" className="py-16 bg-[#0d0d0d] border-b border-[#d4af37]/20 scroll-mt-20">
+    <section id="katalog" className="py-16 lg:py-20 bg-[#FAF8F5] text-[#141311] scroll-mt-20">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        {/* Section Header */}
-        <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-10 pb-6 border-b border-stone-800">
+        <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 pb-8 border-b border-[#E5DFD3]">
           <div>
-            <div className="flex items-center gap-2 text-xs tracking-[0.2em] uppercase text-[#d4af37] font-medium mb-2">
-              <span>Seçkin Altın & Mücevher Vitrini</span>
-              <span aria-hidden="true" className="text-stone-700">·</span>
-              <span className="text-stone-400 font-normal">{filteredProducts.length} Model</span>
-            </div>
-            <h2 className="text-3xl sm:text-4xl font-serif-luxury font-medium text-white">
-              Koleksiyonlar & <span className="gold-gradient-text italic font-semibold">Özel Tasarımlar</span>
+            <p className="text-xs tracking-[0.2em] uppercase text-[#8A6D1B] font-medium mb-2">
+              Mağaza Vitrini · {filteredProducts.length} Parça
+            </p>
+            <h2 className="font-display text-3xl sm:text-4xl font-medium text-[#141311]">
+              Koleksiyonlar ve Özel Modeller
             </h2>
           </div>
 
-          {/* Search bar */}
           <div className="relative w-full md:w-72">
-            <Search className="w-4 h-4 text-stone-400 absolute left-3.5 top-3" />
+            <Search className="w-4 h-4 text-stone-400 absolute left-3 top-2.5" />
             <input
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Model veya ayar ara..."
-              className="w-full bg-[#161616] border border-stone-800 focus:border-[#d4af37] focus:outline-none rounded pl-10 pr-4 py-2 text-xs text-stone-200 placeholder:text-stone-500"
+              placeholder="Model, ayar veya kategori ara..."
+              className="w-full bg-white border border-[#DED7C9] focus:border-[#9E7E24] focus:outline-none rounded-sm pl-9 pr-8 py-2 text-xs text-[#141311] placeholder:text-stone-400"
             />
             {searchQuery && (
               <button
+                type="button"
                 onClick={() => setSearchQuery('')}
-                className="absolute right-3 top-2.5 text-stone-500 hover:text-stone-300 text-xs"
+                className="absolute right-2.5 top-2.5 text-stone-400 hover:text-stone-700 cursor-pointer"
+                aria-label="Aramayı temizle"
               >
-                ✕
+                <X className="w-3.5 h-3.5" />
               </button>
             )}
           </div>
         </div>
 
-        {/* Filter & Sorting Controls */}
-        <div className="space-y-4 mb-8">
-          {/* Category Tabs (Segmented Button Controls) */}
-          <div className="flex items-center gap-1.5 overflow-x-auto pb-2 scrollbar-none">
-            {categories.map((cat) => (
-              <button
-                key={cat}
-                onClick={() => setSelectedCategory(cat)}
-                className={`px-4 py-2 text-xs font-medium rounded tracking-wider uppercase transition-all whitespace-nowrap shrink-0 cursor-pointer ${
-                  selectedCategory === cat
-                    ? 'bg-[#d4af37] text-black font-semibold shadow-[0_0_12px_rgba(212,175,55,0.25)]'
-                    : 'bg-[#161616] text-stone-400 hover:text-white hover:bg-[#202020] border border-stone-800/80'
-                }`}
-              >
-                {cat}
-              </button>
-            ))}
-          </div>
-
-          {/* Sub Filters: Karat & Sort */}
-          <div className="flex flex-wrap items-center justify-between gap-4 text-xs text-stone-400 pt-2 border-t border-stone-900">
-            {/* Karat selector */}
-            <div className="flex items-center gap-2 overflow-x-auto pb-1">
-              <span className="text-stone-500 font-medium shrink-0 flex items-center gap-1">
-                <SlidersHorizontal className="w-3.5 h-3.5 text-[#d4af37]" />
-                Ayar:
-              </span>
-              {karatOptions.map((k) => (
+        <div className="py-6 space-y-4">
+          <div className="flex items-center gap-6 overflow-x-auto border-b border-[#EAE5DA]">
+            {CATEGORIES.map((cat) => {
+              const active = selectedCategory === cat;
+              return (
                 <button
-                  key={k}
-                  onClick={() => setSelectedKaratFilter(k)}
-                  className={`px-2.5 py-1 rounded text-[11px] transition-colors cursor-pointer ${
-                    selectedKaratFilter === k
-                      ? 'bg-[#2a2415] text-[#d4af37] border border-[#d4af37]/40 font-medium'
-                      : 'text-stone-400 hover:text-stone-200 bg-[#141414] border border-transparent'
+                  key={cat}
+                  type="button"
+                  onClick={() => setSelectedCategory(cat)}
+                  className={`pb-3 text-xs uppercase tracking-[0.14em] whitespace-nowrap shrink-0 border-b-2 transition-colors cursor-pointer ${
+                    active
+                      ? 'border-[#141311] text-[#141311] font-semibold'
+                      : 'border-transparent text-stone-500 hover:text-[#141311]'
                   }`}
                 >
-                  {k}
+                  {cat}
                 </button>
-              ))}
+              );
+            })}
+          </div>
+
+          <div className="flex flex-wrap items-center justify-between gap-4 text-xs">
+            <div className="flex items-center gap-1.5 overflow-x-auto pb-1">
+              <span className="text-stone-500 mr-1 shrink-0">Ayar:</span>
+              {KARAT_OPTIONS.map((karat) => {
+                const active = selectedKarat === karat;
+                return (
+                  <button
+                    key={karat}
+                    type="button"
+                    onClick={() => setSelectedKarat(karat)}
+                    className={`px-2.5 py-1 rounded-sm transition-colors cursor-pointer whitespace-nowrap ${
+                      active
+                        ? 'bg-[#141311] text-white font-medium'
+                        : 'bg-[#EFECE5] text-stone-600 hover:text-[#141311]'
+                    }`}
+                  >
+                    {karat}
+                  </button>
+                );
+              })}
             </div>
 
-            {/* Sort selector */}
             <div className="flex items-center gap-2">
-              <span className="text-stone-500">Sırala:</span>
+              <label htmlFor="catalog-sort" className="text-stone-500">
+                Sıralama:
+              </label>
               <select
+                id="catalog-sort"
                 value={sortBy}
-                onChange={(e) => setSortBy(e.target.value as any)}
-                aria-label="Ürünleri sırala"
-                className="bg-[#161616] border border-stone-800 rounded px-2.5 py-1 text-xs text-stone-300 focus:outline-none focus:border-[#d4af37] cursor-pointer"
+                onChange={(e) => setSortBy(e.target.value as SortOption)}
+                className="bg-white border border-[#DED7C9] rounded-sm px-2.5 py-1 text-xs text-[#141311] focus:outline-none focus:border-[#9E7E24] cursor-pointer"
               >
-                <option value="featured">Öne Çıkanlar</option>
-                <option value="price-asc">Fiyat: Düşükten Yükseğe</option>
-                <option value="price-desc">Fiyat: Yüksekten Düşüğe</option>
+                <option value="featured">Vitrin Sırası</option>
+                <option value="price-asc">Fiyat: Artan</option>
+                <option value="price-desc">Fiyat: Azalan</option>
                 <option value="gram-asc">Ağırlık: Hafiften Ağıra</option>
                 <option value="gram-desc">Ağırlık: Ağırdan Hafife</option>
               </select>
@@ -156,123 +151,99 @@ export const ProductCatalog: React.FC<ProductCatalogProps> = ({
           </div>
         </div>
 
-        {/* Product Grid */}
         {filteredProducts.length === 0 ? (
-          <div className="py-20 text-center luxury-card rounded-xl p-8 max-w-md mx-auto">
-            <p className="text-stone-400 text-sm mb-4">
-              Arama kriterlerinize uygun altın veya takı modeli bulunamadı.
+          <div className="py-16 text-center bg-white border border-[#E5DFD3] max-w-md mx-auto mt-4 p-8">
+            <p className="text-stone-600 text-sm mb-4">
+              Seçtiğiniz kriterlere uyan bir ürün bulunamadı.
             </p>
             <button
+              type="button"
               onClick={() => {
                 setSelectedCategory('Tümü');
-                setSelectedKaratFilter('Tümü');
+                setSelectedKarat('Tümü');
                 setSearchQuery('');
               }}
-              className="px-4 py-2 bg-[#202020] text-stone-200 text-xs rounded hover:bg-[#303030] transition-colors cursor-pointer"
+              className="px-4 py-2 bg-[#141311] text-white text-xs rounded-sm hover:bg-stone-800 transition-colors cursor-pointer"
             >
-              Filtreleri Temizle
+              Filtreleri Sıfırla
             </button>
           </div>
         ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 pt-2">
             {filteredProducts.map((product) => {
-              const whatsappOrderUrl = buildWhatsAppLink(
+              const whatsappUrl = buildWhatsAppLink(
                 storeInfo.whatsapp,
-                `Merhaba Bayrak Kuyumculuk, "${product.name}" (${product.karat}, ${product.gram} gr, ${product.price.toLocaleString('tr-TR')} ₺) hakkında bilgi almak ve sipariş vermek istiyorum.`
+                `Merhaba Bayrak Kuyumculuk, "${product.name}" (${product.karat}, ${product.gram} gr, ${formatTRY(product.price)}) hakkında bilgi almak istiyorum.`
               );
 
               return (
-                <div
+                <article
                   key={product.id}
-                  className="luxury-card rounded-xl overflow-hidden flex flex-col group border border-stone-800/80 hover:border-[#d4af37]/50 transition-all duration-300"
+                  className="bg-white border border-[#E7E1D5] hover:border-[#C5A235] transition-all duration-200 hover:-translate-y-0.5 flex flex-col group"
                 >
-                  {/* Image container */}
-                  <div
+                  <button
+                    type="button"
                     onClick={() => onSelectProduct(product)}
-                    className="relative aspect-[4/3] bg-[#121212] overflow-hidden cursor-pointer"
+                    className="relative aspect-[4/3] bg-[#F2EFE8] overflow-hidden cursor-pointer block w-full text-left"
                   >
                     <img
                       src={product.image}
                       alt={product.name}
-                      referrerPolicy="no-referrer"
-                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500 ease-out"
+                      className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-500 ease-out"
                     />
-                    <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity flex items-end justify-center pb-3">
-                      <span className="px-3 py-1 rounded bg-black/80 backdrop-blur-sm text-[11px] text-[#d4af37] font-medium border border-[#d4af37]/40 flex items-center gap-1.5">
-                        <Eye className="w-3.5 h-3.5" />
-                        <span>Detayları İncele</span>
-                      </span>
-                    </div>
-
-                    {product.isFeatured && (
-                      <span className="absolute top-2.5 left-2.5 text-[10px] uppercase font-semibold px-2 py-0.5 bg-[#d4af37] text-black rounded shadow-sm">
-                        Öne Çıkan
-                      </span>
-                    )}
-
                     {!product.inStock && (
-                      <span className="absolute top-2.5 right-2.5 text-[10px] uppercase font-semibold px-2 py-0.5 bg-stone-900/90 text-stone-300 border border-stone-700 rounded">
+                      <span className="absolute top-3 left-3 text-[11px] px-2 py-0.5 bg-[#141311]/90 text-white">
                         Sipariş Üzerine
                       </span>
                     )}
-                  </div>
+                  </button>
 
-                  {/* Card Content */}
-                  <div className="p-4 flex flex-col flex-1 justify-between gap-3">
+                  <div className="p-4 flex flex-col flex-1 justify-between gap-4">
                     <div>
-                      {/* Zero-Pill Unboxed Metadata */}
-                      <div className="flex items-center gap-2 text-xs text-stone-400 mb-1.5 font-light">
-                        <span className="text-[#d4af37] font-medium">{product.karat}</span>
-                        <span aria-hidden="true" className="text-stone-700">·</span>
-                        <span className="font-mono tabular-nums text-stone-300">{product.gram} gr</span>
-                        <span aria-hidden="true" className="text-stone-700">·</span>
-                        <span className="text-stone-400">{product.category}</span>
-                      </div>
+                      <p className="text-[11px] uppercase tracking-wider text-stone-500 mb-1.5 tabular-nums">
+                        <span className="text-[#8A6D1B] font-medium">{product.karat}</span>
+                        <span aria-hidden="true"> · </span>
+                        <span>{product.gram} gr</span>
+                        <span aria-hidden="true"> · </span>
+                        <span>{product.category}</span>
+                      </p>
 
-                      <h3
+                      <button
+                        type="button"
                         onClick={() => onSelectProduct(product)}
-                        className="text-sm font-semibold text-stone-100 line-clamp-1 group-hover:text-[#d4af37] transition-colors cursor-pointer"
-                        title={product.name}
+                        className="text-left text-[15px] font-medium text-[#141311] leading-snug line-clamp-2 hover:text-[#8A6D1B] transition-colors cursor-pointer"
                       >
                         {product.name}
-                      </h3>
-
-                      <p className="text-xs text-stone-400 line-clamp-2 mt-1 font-light leading-relaxed">
-                        {product.description}
-                      </p>
+                      </button>
                     </div>
 
-                    {/* Price and CTA row */}
-                    <div className="pt-2 border-t border-stone-800/80 flex items-center justify-between gap-2">
-                      <div>
-                        <span className="text-[10px] text-stone-400 block uppercase tracking-wider">Fiyat</span>
-                        <span className="text-base font-mono tabular-nums font-bold text-white">
-                          {product.price.toLocaleString('tr-TR')} ₺
-                        </span>
-                      </div>
+                    <div className="pt-3 border-t border-[#EFEAE0] flex items-center justify-between gap-2">
+                      <span className="text-[15px] font-semibold text-[#141311] tabular-nums">
+                        {formatTRY(product.price)}
+                      </span>
 
-                      <div className="flex items-center gap-1.5">
+                      <div className="flex items-center gap-3 text-xs">
                         <button
+                          type="button"
                           onClick={() => onSelectProduct(product)}
-                          title="Detaylı Görünüm"
-                          className="p-2 rounded bg-[#1c1c1c] hover:bg-[#282828] text-stone-300 hover:text-white transition-colors cursor-pointer"
+                          className="text-stone-600 hover:text-[#141311] underline underline-offset-4 cursor-pointer"
                         >
-                          <Eye className="w-3.5 h-3.5" />
+                          İncele
                         </button>
                         <a
-                          href={whatsappOrderUrl}
+                          href={whatsappUrl}
                           target="_blank"
                           rel="noopener noreferrer"
-                          title="WhatsApp Sipariş"
-                          className="px-3 py-1.5 rounded bg-[#25D366]/15 hover:bg-[#25D366]/25 border border-[#25D366]/40 text-[#25D366] text-xs font-medium transition-all flex items-center gap-1.5"
+                          className="inline-flex items-center gap-1 text-[#141311] hover:text-[#128C7E] font-medium"
+                          title="WhatsApp ile sor"
                         >
-                          <MessageCircle className="w-3.5 h-3.5" />
-                          <span className="hidden sm:inline">Sor</span>
+                          <MessageCircle className="w-3.5 h-3.5 text-[#1CA64C]" />
+                          <span>Sor</span>
                         </a>
                       </div>
                     </div>
                   </div>
-                </div>
+                </article>
               );
             })}
           </div>
